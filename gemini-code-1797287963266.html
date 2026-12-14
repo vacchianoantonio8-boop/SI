@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Un Segreto per Te 💍 - Vuoi essere la mia testimone?</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top, #fdf8f5 0%, #f5ebe6 50%, #eadbd3 100%);
+            min-height: 100vh;
+            color: #4a3b36;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .font-serif-wedding {
+            font-family: 'Playfair Display', serif;
+        }
+
+        .rose-gold-text {
+            background: linear-gradient(135deg, #9e6b55 0%, #c88d74 45%, #8a5640 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .wedding-ticket {
+            background: linear-gradient(160deg, #fffdfb 0%, #fcf5f0 60%, #f8ebe3 100%);
+            border: 2px solid #d4a38d;
+            box-shadow:
+                0 25px 50px -12px rgba(138, 86, 64, 0.22),
+                0 0 0 6px #fffdfb,
+                0 0 0 7px rgba(212, 163, 141, 0.45);
+            position: relative;
+        }
+
+        .inner-border {
+            border: 1px solid rgba(200, 141, 116, 0.35);
+        }
+
+        .scratch-area-wrapper {
+            position: relative;
+            border-radius: 1.25rem;
+            overflow: hidden;
+            box-shadow: inset 0 2px 10px rgba(138, 86, 64, 0.15), 0 8px 20px rgba(138, 86, 64, 0.12);
+            border: 2px solid #d4a38d;
+            background: #fffaf7;
+            touch-action: none;
+        }
+
+        #scratch-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 20;
+            cursor: crosshair;
+            touch-action: none;
+            transition: opacity 0.5s ease;
+        }
+
+        @keyframes softGlow {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(212, 163, 141, 0.5);
+            }
+            50% {
+                transform: scale(1.03);
+                box-shadow: 0 0 18px 4px rgba(212, 163, 141, 0.7);
+            }
+        }
+
+        .winning-cell {
+            animation: softGlow 1.8s infinite ease-in-out;
+            background: linear-gradient(135deg, #fff5f0, #fce7dd) !important;
+            border-color: #c88d74 !important;
+        }
+
+        .btn-rose-gold {
+            background: linear-gradient(135deg, #c88d74 0%, #b07259 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(176, 114, 89, 0.35);
+            transition: all 0.2s ease;
+        }
+        .btn-rose-gold:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .btn-whatsapp {
+            background: linear-gradient(135deg, #25D366 0%, #128C7E 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(37, 211, 102, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .btn-sage {
+            background: linear-gradient(135deg, #8da399 0%, #6f877c 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 18px rgba(111, 135, 124, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(12px) scale(0.97); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-fade-up {
+            animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <div class="w-full max-w-md flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-1.5 text-xs font-medium text-[#8a5640]/80">
+            <span>🕊️</span>
+            <span id="mode-indicator">Edizione Speciale Matrimonio</span>
+        </div>
+        <button id="sound-toggle" class="p-2 rounded-full bg-white/80 hover:bg-white border border-[#d4a38d]/40 text-[#8a5640] shadow-sm transition" title="Attiva/Disattiva Suoni">
+            <span id="sound-icon" class="text-base">🔊</span>
+        </button>
+    </div>
+
+    <!-- EDITOR -->
+    <section id="creator-panel" class="w-full max-w-md bg-white/90 backdrop-blur-md rounded-3xl p-6 border border-[#d4a38d]/50 shadow-xl mb-6 hidden">
+        <div class="text-center mb-5">
+            <span class="inline-block text-[11px] uppercase tracking-[0.2em] text-[#b07259] font-semibold mb-1">Personalizza la sorpresa</span>
+            <h2 class="font-serif-wedding text-2xl sm:text-3xl font-bold rose-gold-text">Crea il Biglietto</h2>
+            <p class="text-xs text-[#6e5a54] mt-1">Compila i dettagli e genera il link da inviare su WhatsApp.</p>
+        </div>
+
+        <form id="customizer-form" class="space-y-4">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Nome di tua sorella *</label>
+                <input type="text" id="input-name" placeholder="Es. Giulia"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Data del Matrimonio (opzionale)</label>
+                <input type="text" id="input-date" placeholder="Es. 20 Settembre 2026"
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-[#6e5a54] mb-1">Messaggio affettuoso</label>
+                <textarea id="input-msg" rows="3" placeholder="Non potrei mai fare questo passo senza averti al mio fianco..."
+                    class="w-full px-4 py-2.5 rounded-xl bg-[#fdf8f5] border border-[#d4a38d]/60 text-[#4a3b36] text-sm focus:outline-none focus:border-[#b07259] transition resize-none"></textarea>
+            </div>
+
+            <div class="pt-2 flex flex-col gap-2.5">
+                <button type="button" id="preview-btn" class="btn-rose-gold w-full py-3 rounded-xl font-semibold text-sm flex items-center justify-center gap-2">
+                    <span>✨</span> Aggiorna Anteprima Biglietto
+                </button>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" id="whatsapp-share-btn" class="btn-whatsapp py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>💬</span> Invia su WhatsApp
+                    </button>
+                    <button type="button" id="copy-link-btn" class="btn-sage py-3 px-3 rounded-xl font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                        <span>🔗</span> Copia Link
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <div id="toast-msg" class="hidden mt-3 p-2.5 rounded-xl bg-[#eef5f0] border border-[#8da399] text-[#3d5247] text-xs text-center font-medium">
+            ✅ Link copiato! Ora puoi incollarlo nella chat di tua sorella.
+        </div>
+    </section>
+
+    <!-- BIGLIETTO -->
+    <main id="ticket-view" class="w-full max-w-md wedding-ticket rounded-[2rem] p-4 sm:p-6 transition-all duration-500">
+        <div class="inner-border rounded-[1.5rem] p-4 sm:p-5">
+            <div class="text-center mb-4">
+                <div class="inline-flex items-center gap-1.5 bg-[#f7eae3] text-[#9e6b55] text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] px-3.5 py-1 rounded-full mb-2 border border-[#d4a38d]/40">
+                    <span>✨</span> Un Messaggio Speciale <span>✨</span>
+                </div>
+
+                <h1 id="ticket-recipient" class="font-serif-wedding text-3xl sm:text-4xl font-bold rose-gold-text leading-tight">
+                    Per te, Sorella
+                </h1>
+
+                <p id="ticket-date-badge" class="hidden text-xs font-medium text-[#8da399] uppercase tracking-widest mt-1">
+                    Save the Date
+                </p>
+
+                <p class="text-xs sm:text-sm text-[#6e5a54] mt-2 leading-relaxed">
+                    Gratta delicatamente la patina dorata per scoprire la sorpresa che ho pensato per te...
+                </p>
+            </div>
+
+            <div id="scratch-container" class="scratch-area-wrapper w-full aspect-square mb-4">
+                <div id="symbols-grid" class="w-full h-full grid grid-cols-3 grid-rows-3 gap-2 p-2.5 bg-gradient-to-br from-[#fffcf9] to-[#f9eee8]"></div>
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+
+            <div id="pre-reveal-actions" class="text-center">
+                <button id="reveal-all-btn" class="text-xs font-medium text-[#b07259] hover:text-[#8a5640] underline underline-offset-4 transition py-1">
+                    Non riesci a grattare? Clicca qui per scoprire ✨
+                </button>
+            </div>
+
+            <div id="proposal-reveal" class="hidden animate-fade-up mt-2 pt-4 border-t border-[#d4a38d]/40 text-center">
+                <div class="inline-block text-2xl mb-1">💍🥂</div>
+                <h2 class="font-serif-wedding text-2xl sm:text-3xl font-bold text-[#8a5640] leading-snug mb-2">
+                    Vuoi essere la mia testimone?
+                </h2>
+
+                <p id="proposal-message" class="text-xs sm:text-sm text-[#5c4a44] italic leading-relaxed bg-[#fdf8f5] p-3.5 rounded-2xl border border-[#d4a38d]/30 mb-4">
+                    "Non potrei mai immaginare il giorno più bello della mia vita senza averti accanto a me. Sarai la mia guida, il mio sostegno e la mia complice!"
+                </p>
+
+                <div id="response-buttons" class="relative flex flex-col sm:flex-row items-center justify-center gap-3 min-h-[56px]">
+                    <button id="btn-yes" class="btn-rose-gold w-full sm:w-auto px-6 py-3 rounded-full font-bold text-sm tracking-wide flex items-center justify-center gap-2 z-10">
+                        <span>SÌ, LO VOGLIO! 💍</span>
+                    </button>
+
+                    <button id="btn-no" class="w-full sm:w-auto px-5 py-2.5 rounded-full bg-[#f3e7e1] text-[#8a6d65] border border-[#d4a38d]/50 font-medium text-xs transition-all duration-150">
+                        Ci devo pensare... 😂
+                    </button>
+                </div>
+
+                <div id="yes-confirmation" class="hidden mt-3 p-4 rounded-2xl bg-gradient-to-r from-[#eef5f0] to-[#f7f2eb] border border-[#8da399]/60 text-[#3d5247] animate-fade-up">
+                    <p class="font-serif-wedding text-lg font-bold text-[#4a6b5b]">Evviva!! Sarà meraviglioso! 🥰🥂</p>
+                    <p class="text-xs mt-1 text-[#556b60]">Fai uno screenshot di questo biglietto e mandamelo subito su WhatsApp!</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="w-full max-w-md mt-5 flex items-center justify-between px-2 text-[11px] text-[#8a6d65]">
+        <button id="reset-scratch-btn" class="hover:text-[#4a3b36] transition flex items-center gap-1">
+            <span>↺</span> Rigrattalo
+        </button>
+        <button id="toggle-creator-btn" class="hover:text-[#4a3b36] transition underline underline-offset-2">
+            Crea il tuo biglietto personalizzato
+        </button>
+    </footer>
+
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const paramNome = urlParams.get('nome');
+        const paramData = urlParams.get('data');
+        const paramMsg = urlParams.get('msg');
+
+        let ticketConfig = {
+            nome: paramNome || '',
+            data: paramData || '',
+            msg: paramMsg || 'Non potrei mai immaginare il giorno più bello della mia vita senza averti accanto a me. Sarai la mia guida, il mio sostegno e la mia complice!'
+        };
+
+        let isRevealed = false;
+        let soundEnabled = true;
+        let isDrawing = false;
+        let scratchCheckCounter = 0;
+
+        const creatorPanel = document.getElementById('creator-panel');
+        const toggleCreatorBtn = document.getElementById('toggle-creator-btn');
+        const inputName = document.getElementById('input-name');
+        const inputDate = document.getElementById('input-date');
+        const inputMsg = document.getElementById('input-msg');
+        const previewBtn = document.getElementById('preview-btn');
+        const whatsappShareBtn = document.getElementById('whatsapp-share-btn');
+        const copyLinkBtn = document.getElementById('copy-link-btn');
+        const toastMsg = document.getElementById('toast-msg');
+
+        const ticketRecipient = document.getElementById('ticket-recipient');
+        const ticketDateBadge = document.getElementById('ticket-date-badge');
+        const symbolsGrid = document.getElementById('symbols-grid');
+        const scratchContainer = document.getElementById('scratch-container');
+        const canvas = document.getElementById('scratch-canvas');
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        const preRevealActions = document.getElementById('pre-reveal-actions');
+        const revealAllBtn = document.getElementById('reveal-all-btn');
+        const resetScratchBtn = document.getElementById('reset-scratch-btn');
+        const proposalReveal = document.getElementById('proposal-reveal');
+        const proposalMessage = document.getElementById('proposal-message');
+
+        const btnYes = document.getElementById('btn-yes');
+        const btnNo = document.getElementById('btn-no');
+        const yesConfirmation = document.getElementById('yes-confirmation');
+
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundIcon = document.getElementById('sound-icon');
+
+        let audioCtx = null;
+        let lastScratchSoundTime = 0;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playScratchSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            if (now - lastScratchSoundTime < 0.05) return;
+            lastScratchSoundTime = now;
+
+            try {
+                const bufferSize = audioCtx.sampleRate * 0.035;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 2400 + Math.random() * 600;
+                filter.Q.value = 2.0;
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start(now);
+            } catch (e) {}
+        }
+
+        function playHarpRevealSound() {
+            if (!soundEnabled) return;
+            initAudio();
+            const now = audioCtx.currentTime;
+            const notes = [349.23, 440.00, 523.25, 659.25, 783.99, 880.00, 1046.50];
+
+            notes.forEach((freq, idx) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+                gain.gain.setValueAtTime(0.001, now + idx * 0.075);
+                gain.gain.linearRampToValueAtTime(0.18, now + idx * 0.075 + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.075 + 1.2);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now + idx * 0.075);
+                osc.stop(now + idx * 0.075 + 1.25);
+            });
+        }
+
+        function renderWeddingGrid() {
+            const cells = [
+                { icon: '💍', label: 'VUOI', win: true },
+                { icon: '🕊️', label: 'Amore', win: false },
+                { icon: '🥂', label: 'Brindisi', win: false },
+                { icon: '✨', label: 'Gioia', win: false },
+                { icon: '💍', label: 'ESSERE<br>LA MIA', win: true },
+                { icon: '💐', label: 'Fiori', win: false },
+                { icon: '🤍', label: 'Sorelle', win: false },
+                { icon: '🌸', label: 'Magia', win: false },
+                { icon: '💍', label: 'TESTIMONE?', win: true }
+            ];
+
+            symbolsGrid.innerHTML = '';
+            cells.forEach(cell => {
+                const div = document.createElement('div');
+                div.className = `flex flex-col items-center justify-center rounded-2xl border p-2 text-center ${
+                    cell.win ? 'winning-cell text-[#8a5640]' : 'bg-white/90 border-[#e6cfc4] text-[#7c655e]'
+                }`;
+                div.innerHTML = `
+                    <span class="text-2xl sm:text-3xl leading-none mb-1.5">${cell.icon}</span>
+                    <span class="text-[11px] sm:text-xs ${cell.win ? 'font-bold uppercase tracking-wide leading-tight' : 'font-medium'}">${cell.label}</span>
+                `;
+                symbolsGrid.appendChild(div);
+            });
+        }
+
+        function applyTicketConfig() {
+            ticketRecipient.textContent = ticketConfig.nome ? `Per te, ${ticketConfig.nome}` : 'Per te, Sorella';
+            if (ticketConfig.data) {
+                ticketDateBadge.textContent = `Save the Date · ${ticketConfig.data}`;
+                ticketDateBadge.classList.remove('hidden');
+            } else {
+                ticketDateBadge.classList.add('hidden');
+            }
+            proposalMessage.textContent = `"${ticketConfig.msg}"`;
+        }
+
+        function initScratchCanvas() {
+            isRevealed = false;
+            scratchCheckCounter = 0;
+            canvas.style.opacity = '1';
+            canvas.style.pointerEvents = 'auto';
+            proposalReveal.classList.add('hidden');
+            yesConfirmation.classList.add('hidden');
+            preRevealActions.classList.remove('hidden');
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const rect = scratchContainer.getBoundingClientRect();
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.scale(dpr, dpr);
+            ctx.globalCompositeOperation = 'source-over';
+
+            const grad = ctx.createLinearGradient(0, 0, rect.width, rect.height);
+            grad.addColorStop(0, '#e3b59f');
+            grad.addColorStop(0.5, '#f2d3c2');
+            grad.addColorStop(1, '#c48a70');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, rect.width, rect.height);
+
+            ctx.fillStyle = '#6e4332';
+            ctx.font = '600 16px Montserrat, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('GRATTA QUI ✨', rect.width / 2, rect.height / 2);
+        }
+
+        function getCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const point = e.touches && e.touches.length > 0 ? e.touches[0] : e;
+            return {
+                x: point.clientX - rect.left,
+                y: point.clientY - rect.top
+            };
+        }
+
+        function scratchAt(e) {
+            if (!isDrawing || isRevealed) return;
+            if (e.cancelable) e.preventDefault();
+
+            const { x, y } = getCoordinates(e);
+            ctx.globalCompositeOperation = 'destination-out';
+            ctx.beginPath();
+            ctx.arc(x, y, 24, 0, Math.PI * 2);
+            ctx.fill();
+
+            playScratchSound();
+
+            scratchCheckCounter++;
+            if (scratchCheckCounter % 6 === 0) {
+                checkScratchedPercentage();
+            }
+        }
+
+        function checkScratchedPercentage() {
+            const sample = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            let transparentPixels = 0;
+            let totalSampled = 0;
+
+            for (let i = 3; i < sample.length; i += 64) {
+                totalSampled++;
+                if (sample[i] < 128) transparentPixels++;
+            }
+
+            if (totalSampled > 0 && transparentPixels / totalSampled > 0.45) {
+                revealSurprise();
+            }
+        }
+
+        function revealSurprise() {
+            if (isRevealed) return;
+            isRevealed = true;
+            canvas.style.opacity = '0';
+            canvas.style.pointerEvents = 'none';
+            preRevealActions.classList.add('hidden');
+            proposalReveal.classList.remove('hidden');
+            playHarpRevealSound();
+
+            if (typeof confetti === 'function') {
+                confetti({
+                    particleCount: 70,
+                    spread: 70,
+                    origin: { y: 0.65 }
+                });
+            }
+        }
+
+        function buildShareUrl() {
+            const url = new URL(window.location.href.split('?')[0]);
+            if (inputName.value.trim()) url.searchParams.set('nome', inputName.value.trim());
+            if (inputDate.value.trim()) url.searchParams.set('data', inputDate.value.trim());
+            if (inputMsg.value.trim()) url.searchParams.set('msg', inputMsg.value.trim());
+            return url.toString();
+        }
+
+        canvas.addEventListener('mousedown', (e) => { isDrawing = true; scratchAt(e); });
+        window.addEventListener('mouseup', () => { isDrawing = false; });
+        canvas.addEventListener('mousemove', scratchAt);
+
+        canvas.addEventListener('touchstart', (e) => { isDrawing = true; scratchAt(e); }, { passive: false });
+        window.addEventListener('touchend', () => { isDrawing = false; });
+        canvas.addEventListener('touchmove', scratchAt, { passive: false });
+
+        revealAllBtn.addEventListener('click', revealSurprise);
+        resetScratchBtn.addEventListener('click', initScratchCanvas);
+
+        toggleCreatorBtn.addEventListener('click', () => {
+            creatorPanel.classList.toggle('hidden');
+        });
+
+        previewBtn.addEventListener('click', () => {
+            ticketConfig.nome = inputName.value.trim();
+            ticketConfig.data = inputDate.value.trim();
+            ticketConfig.msg = inputMsg.value.trim() || 'Non potrei mai immaginare il giorno più bello della mia vita senza averti accanto a me. Sarai la mia guida, il mio sostegno e la mia complice!';
+            applyTicketConfig();
+            initScratchCanvas();
+        });
+
+        copyLinkBtn.addEventListener('click', async () => {
+            const shareUrl = buildShareUrl();
+            try {
+                await navigator.clipboard.writeText(shareUrl);
+                toastMsg.classList.remove('hidden');
+            } catch (e) {
+                prompt('Copia questo link:', shareUrl);
+            }
+        });
+
+        whatsappShareBtn.addEventListener('click', () => {
+            const shareUrl = buildShareUrl();
+            const text = encodeURIComponent(`Ho un segreto per te 💍✨ Apri qui e gratta: ${shareUrl}`);
+            window.open(`https://wa.me/?text=${text}`, '_blank');
+        });
+
+        btnYes.addEventListener('click', () => {
+            yesConfirmation.classList.remove('hidden');
+            if (typeof confetti === 'function') {
+                confetti({ particleCount: 110, spread: 90, origin: { y: 0.6 } });
+            }
+        });
+
+        btnNo.addEventListener('mouseover', () => {
+            const offsetX = (Math.random() - 0.5) * 120;
+            const offsetY = (Math.random() - 0.5) * 40;
+            btnNo.style.transform = `translate(${offsetX}px, ${offsetY}px)`;
+        });
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+        });
+
+        window.addEventListener('resize', () => {
+            if (!isRevealed) initScratchCanvas();
+        });
+
+        renderWeddingGrid();
+        applyTicketConfig();
+        initScratchCanvas();
+    </script>
+</body>
+</html>
